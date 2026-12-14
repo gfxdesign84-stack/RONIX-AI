@@ -533,7 +533,7 @@
     authModal.addEventListener('click', (event) => { if (event.target === authModal) closeAuth(); });
     authSwitchBtn.addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
 
-    if (window.supabase && RONIX_SUPABASE_PUBLISHABLE_KEY !== 'sb_publishable_bAnXSSlo2BB6UtuwB_3lWg_O4o9by5K') {
+    if (window.supabase && RONIX_SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')) {
       ronixSupabase = window.supabase.createClient(RONIX_SUPABASE_URL, RONIX_SUPABASE_PUBLISHABLE_KEY);
       ronixSupabase.auth.getSession().then(({ data }) => showAuthUser(data.session?.user || null));
       ronixSupabase.auth.onAuthStateChange((_event, session) => showAuthUser(session?.user || null));
