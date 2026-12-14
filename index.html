@@ -237,6 +237,21 @@
       .stat strong { font-size: 14px; }
       .trust-grid { grid-template-columns: 1fr 1fr; }
     }
+
+    .auth-modal{position:fixed;inset:0;z-index:200;display:none;place-items:center;padding:20px;background:rgba(20,20,20,.55)}
+    .auth-modal.open{display:grid}
+    .auth-card{width:min(100%,440px);background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 25px 80px rgba(0,0,0,.22);position:relative}
+    .auth-close{position:absolute;right:16px;top:12px;border:0;background:transparent;font-size:27px;cursor:pointer;color:#777}
+    .auth-card h2{font-size:29px;margin:8px 0}
+    .auth-card p{color:var(--muted);font-size:14px}
+    .auth-field{display:block;margin:14px 0 6px;font-size:13px;font-weight:750}
+    .auth-input{width:100%;height:48px;border:1px solid #e8ded6;border-radius:10px;padding:0 13px;font:inherit;outline:none}
+    .auth-input:focus{border-color:var(--orange);box-shadow:0 0 0 3px rgba(244,119,33,.12)}
+    .auth-submit{width:100%;margin-top:18px}
+    .auth-message{min-height:22px;margin:12px 0 0!important;font-size:13px!important;color:#a44!important}
+    .auth-switch{border:0;background:none;color:var(--orange-dark);font-weight:800;cursor:pointer;padding:8px 0}
+    .auth-user{font-size:12px;color:#555;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    @media(max-width:760px){.auth-card{padding:24px 20px}.auth-user{display:none}}
   </style>
 </head>
 <body>
@@ -250,7 +265,7 @@
         <a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn btn-primary" href="#get-started">Get Started <span>↗</span></a>
+        <button class="btn btn-primary" id="authOpenBtn" type="button">Login / Sign Up</button><span class="auth-user" id="authUserLabel" hidden></span><button class="btn btn-outline" id="authSignOutBtn" type="button" hidden>Logout</button>
         <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
       </div>
     </div>
@@ -399,6 +414,25 @@
     </div>
   </footer>
 
+
+  <div class="auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <button class="auth-close" id="authCloseBtn" type="button" aria-label="Close">×</button>
+      <span class="eyebrow"><i class="eyebrow-dot"></i> RONIX AI ACCOUNT</span>
+      <h2 id="authTitle">Welcome back</h2>
+      <p id="authSubtitle">Sign in to your RONIX AI account.</p>
+      <form id="authForm">
+        <label class="auth-field" for="authEmail">Email address</label>
+        <input class="auth-input" id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com">
+        <label class="auth-field" for="authPassword">Password</label>
+        <input class="auth-input" id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters">
+        <button class="btn btn-primary auth-submit" id="authSubmitBtn" type="submit">Login</button>
+      </form>
+      <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+      <button class="auth-switch" id="authSwitchBtn" type="button">New here? Create an account</button>
+    </div>
+  </div>
+
   <div class="sticky-cta" id="stickyCta"><div><strong>Ready to explore RONIX AI?</strong><small>Imagine. Create. Inspire.</small></div><a class="btn btn-primary" href="#get-started">Get Started →</a><button class="sticky-close" id="stickyClose" aria-label="Dismiss">×</button></div>
 
   <script>
@@ -442,5 +476,111 @@
     });
     document.getElementById('year').textContent = new Date().getFullYear();
   </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Replace only the value below with your Supabase Publishable key (sb_publishable_...).
+    // Never place a Supabase Secret/service_role key in this browser file.
+    const RONIX_SUPABASE_URL = 'https://pmhiwccchquyfoapokkf.supabase.co';
+    const RONIX_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_bAnXSSlo2BB6UtuwB_3lWg_O4o9by5K';
+    const authModal = document.getElementById('authModal');
+    const authForm = document.getElementById('authForm');
+    const authMessage = document.getElementById('authMessage');
+    const authTitle = document.getElementById('authTitle');
+    const authSubtitle = document.getElementById('authSubtitle');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const authSwitchBtn = document.getElementById('authSwitchBtn');
+    const authOpenBtn = document.getElementById('authOpenBtn');
+    const authUserLabel = document.getElementById('authUserLabel');
+    const authSignOutBtn = document.getElementById('authSignOutBtn');
+    let authMode = 'login';
+    let ronixSupabase = null;
+
+    function setAuthMessage(message, isError = true) {
+      authMessage.textContent = message;
+      authMessage.style.color = isError ? '#a44' : '#27834f';
+    }
+    function openAuth() {
+      authModal.classList.add('open');
+      authMessage.textContent = '';
+      document.getElementById('authEmail').focus();
+    }
+    function closeAuth() { authModal.classList.remove('open'); }
+    function setAuthMode(mode) {
+      authMode = mode;
+      const signingUp = mode === 'signup';
+      authTitle.textContent = signingUp ? 'Create your account' : 'Welcome back';
+      authSubtitle.textContent = signingUp ? 'Sign up with your email address.' : 'Sign in to your RONIX AI account.';
+      authSubmitBtn.textContent = signingUp ? 'Create account' : 'Login';
+      authSwitchBtn.textContent = signingUp ? 'Already registered? Login' : 'New here? Create an account';
+      document.getElementById('authPassword').autocomplete = signingUp ? 'new-password' : 'current-password';
+      setAuthMessage('');
+    }
+    function showAuthUser(user) {
+      if (user) {
+        authOpenBtn.hidden = true;
+        authUserLabel.hidden = false;
+        authUserLabel.textContent = user.email || 'Signed in';
+        authSignOutBtn.hidden = false;
+      } else {
+        authOpenBtn.hidden = false;
+        authUserLabel.hidden = true;
+        authSignOutBtn.hidden = true;
+      }
+    }
+    authOpenBtn.addEventListener('click', () => { setAuthMode('login'); openAuth(); });
+    document.getElementById('authCloseBtn').addEventListener('click', closeAuth);
+    authModal.addEventListener('click', (event) => { if (event.target === authModal) closeAuth(); });
+    authSwitchBtn.addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
+
+    if (window.supabase && RONIX_SUPABASE_PUBLISHABLE_KEY !== 'sb_publishable_bAnXSSlo2BB6UtuwB_3lWg_O4o9by5K') {
+      ronixSupabase = window.supabase.createClient(RONIX_SUPABASE_URL, RONIX_SUPABASE_PUBLISHABLE_KEY);
+      ronixSupabase.auth.getSession().then(({ data }) => showAuthUser(data.session?.user || null));
+      ronixSupabase.auth.onAuthStateChange((_event, session) => showAuthUser(session?.user || null));
+    } else {
+      authOpenBtn.addEventListener('click', () => setAuthMessage('Setup pending: add your Supabase Publishable key in this file first.'));
+    }
+
+    authForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!ronixSupabase) { setAuthMessage('Supabase key is not configured yet.'); return; }
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.textContent = 'Please wait…';
+      setAuthMessage('');
+      try {
+        if (authMode === 'signup') {
+          const { data, error } = await ronixSupabase.auth.signUp({
+            email, password,
+            options: { emailRedirectTo: window.location.origin }
+          });
+          if (error) throw error;
+          if (data.session) {
+            setAuthMessage('Account created and signed in successfully.', false);
+          } else {
+            setAuthMessage('Account created. Check your email and confirm your address before logging in.', false);
+          }
+        } else {
+          const { error } = await ronixSupabase.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          setAuthMessage('Login successful.', false);
+          setTimeout(closeAuth, 700);
+        }
+      } catch (error) {
+        setAuthMessage(error.message || 'Something went wrong. Please try again.');
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = authMode === 'signup' ? 'Create account' : 'Login';
+      }
+    });
+    authSignOutBtn.addEventListener('click', async () => {
+      if (!ronixSupabase) return;
+      const { error } = await ronixSupabase.auth.signOut();
+      if (error) alert(error.message);
+      else showAuthUser(null);
+    });
+  </script>
+
 </body>
 </html>
