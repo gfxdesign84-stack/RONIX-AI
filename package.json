@@ -1,0 +1,26 @@
+{
+  "name": "ronix-ai",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gfxdesign84-stack/RONIX-AI.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/gfxdesign84-stack/RONIX-AI/issues"
+  },
+  "homepage": "https://github.com/gfxdesign84-stack/RONIX-AI#readme",
+  "dependencies": {
+    "@google/genai": "^3.10.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
