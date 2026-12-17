@@ -533,5 +533,4 @@
   render();
 })();
 </script>
-
-
+<script>/* FAQ-CLICK-FIX */ document.querySelectorAll('.faq-q').forEach(button=>{button.addEventListener('click',()=>{const item=button.closest('.faq-item');const isOpen=item.classList.toggle('open');button.setAttribute('aria-expanded',String(isOpen));const icon=button.querySelector('span:last-child');if(icon)icon.textContent=isOpen?'−':'+';});});</script>
