@@ -452,6 +452,17 @@
       p.textContent = (item.role === "user" ? "You: " : "RONIX AI: ") + item.text;
       p.style.cssText = "padding:12px;border:1px solid #f0dfd2;border-radius:10px;white-space:pre-wrap;";
       box.appendChild(p);
+      if (item.role === 'assistant') {
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.textContent = 'Copy Response';
+        copyBtn.style.cssText = 'margin:4px 0 12px;padding:7px 12px;background:#fff3e8;color:#f47721;border:1px solid #f47721;border-radius:7px;cursor:pointer;';
+        copyBtn.onclick = async () => {
+          try { await navigator.clipboard.writeText(item.text); status.textContent = 'Response copied!'; }
+          catch (error) { status.textContent = 'Copy failed. Please copy manually.'; }
+        };
+        box.appendChild(copyBtn);
+      }
     });
     box.scrollTop = box.scrollHeight;
   }
@@ -483,7 +494,14 @@
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Request failed");
 
-      messages.push({ role: "assistant", text: data.reply });
+      const animatedReply = { role: "assistant", text: "" };
+      messages.push(animatedReply);
+
+      for (let i = 0; i < data.reply.length; i += 3) {
+        animatedReply.text = data.reply.slice(0, i + 3);
+        render();
+        await new Promise(resolve => setTimeout(resolve, 12));
+      }
       status.textContent = "Response received.";
     } catch (error) {
       status.textContent = "Error: " + error.message;
